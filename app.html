@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP GURU – Instagram Downloader Tool</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #0a0a0f;
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2ffc;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --gradient-main: linear-gradient(135deg, #00d4ff, #7b2ffc);
+            --text-muted: #a1a1aa;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px) scale(0.96);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        nav.app-nav {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 0 2rem;
+        }
+
+        .nav-logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            min-width: 44px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            transition: background 0.2s;
+            padding: 0;
+        }
+
+        .menu-btn:hover { background: rgba(255, 255, 255, 0.05); }
+        .menu-btn svg { width: 24px; height: 24px; fill: #fff; }
+
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        #modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        #modal-overlay .modal-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 32px;
+            padding: 2.5rem 3rem;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transform: scale(0.95) translateY(20px);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: center;
+        }
+
+        #modal-overlay.active .modal-box {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-box h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-links { display: flex; flex-direction: column; gap: 1rem; }
+
+        .modal-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            color: #fff;
+        }
+
+        .modal-links a:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 20px rgba(123, 47, 252, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .modal-links a svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .modal-close {
+            margin-top: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.75rem 2rem;
+            border-radius: 12px;
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .modal-close:hover { background: rgba(255, 255, 255, 0.1); }
+
+        #app-dashboard {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            background: radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.03), transparent 40%),
+                        radial-gradient(circle at 80% 80%, rgba(123, 47, 252, 0.03), transparent 40%);
+            animation: bgShift 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .app-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .app-header p {
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .tool-container {
+            width: 100%;
+            max-width: 700px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            position: relative;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            overflow: hidden;
+        }
+
+        .tool-container::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            background: var(--gradient-main);
+            z-index: -1;
+            border-radius: 25px;
+            opacity: 0.15;
+            filter: blur(4px);
+            transition: opacity 0.5s ease;
+        }
+
+        .tool-container:hover::before {
+            opacity: 0.25;
+        }
+
+        .tool-container::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0) 70%);
+            background-size: 200% 100%;
+            pointer-events: none;
+            transition: background-position 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .tool-container:hover::after {
+            background-position: 100% 0;
+        }
+
+        .input-area {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            align-items: stretch;
+        }
+
+        .input-area input {
+            flex: 1;
+            min-width: 0;
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            font-family: inherit;
+        }
+
+        .input-area input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .input-area input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.05), inset 0 0 20px rgba(0, 212, 255, 0.02);
+        }
+
+        .input-area button {
+            flex-shrink: 0;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 14px;
+            background: var(--gradient-main);
+            color: #fff;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+            font-family: inherit;
+            white-space: nowrap;
+        }
+
+        .input-area button:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .input-area button:active {
+            transform: scale(0.96);
+        }
+
+        .loader-container {
+            width: 100%;
+            height: 200px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.01);
+            margin-bottom: 0;
+        }
+
+        .loader-container.active {
+            display: flex;
+            margin-bottom: 1.5rem;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent, var(--primary), var(--secondary), transparent);
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #fff calc(100% - 4px));
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #fff calc(100% - 4px));
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-box {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 14px;
+            background: rgba(255, 50, 50, 0.08);
+            border: 1px solid rgba(255, 50, 50, 0.2);
+            color: #ff6b6b;
+            font-size: 0.95rem;
+            display: none;
+            margin-bottom: 0;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 20px rgba(255, 50, 50, 0.05);
+            animation: shake 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .error-box.active {
+            display: block;
+            margin-bottom: 1.5rem;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .preview-area {
+            width: 100%;
+            min-height: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.01);
+            overflow: hidden;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .preview-area.active {
+            display: flex;
+            min-height: 200px;
+            margin-top: 0.5rem;
+        }
+
+        .preview-area img, .preview-area video {
+            width: 100%;
+            height: auto;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .preview-area .dl-btn {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .preview-area .dl-btn:hover {
+            background: var(--gradient-main);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            nav.app-nav { padding: 0 1.5rem; }
+            .app-header h1 { font-size: 1.5rem; }
+            .tool-container { padding: 1.5rem; }
+            .input-area { gap: 0.5rem; }
+            .input-area input { padding: 0.75rem 1rem; font-size: 0.9rem; }
+            .input-area button { padding: 0.75rem 1.25rem; font-size: 0.9rem; }
+            #modal-overlay .modal-box { padding: 2rem 1.5rem; }
+        }
+
+        @media (max-width: 480px) {
+            .input-area input { font-size: 0.8rem; padding: 0.6rem 0.8rem; }
+            .input-area button { font-size: 0.8rem; padding: 0.6rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="app-nav">
+        <div class="nav-logo">AP GURU</div>
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="20" r="2.5"/></svg>
+        </button>
+    </nav>
+
+    <div id="modal-overlay">
+        <div class="modal-box">
+            <h2>Meet Developer</h2>
+            <div class="modal-links">
+                <a href="https://t.me/pw_pipro8051" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                    Telegram
+                </a>
+                <a href="https://www.youtube.com/@Ahtasham-vault" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                    YouTube
+                </a>
+                <a href="https://www.instagram.com/ahtashamvault?igsh=MWRibXJ1ZjNjcTMyMw==" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+                    Instagram
+                </a>
+            </div>
+            <button class="modal-close" id="modalClose">Close</button>
+        </div>
+    </div>
+
+    <main id="app-dashboard">
+        <div class="app-header reveal is-visible">
+            <h1>Instagram Downloader Tool</h1>
+            <p>Paste any Instagram Reel, Post, or Video URL to download instantly.</p>
+        </div>
+        <div class="tool-container reveal">
+            <div class="input-area">
+                <input type="url" id="urlInput" placeholder="Paste Instagram link here..." autocomplete="off" spellcheck="false">
+                <button id="fetchBtn">Fetch</button>
+            </div>
+            <div class="loader-container" id="loaderContainer">
+                <div class="spinner"></div>
+            </div>
+            <div class="error-box" id="errorBox">Error message</div>
+            <div class="preview-area" id="previewArea">
+                <button class="dl-btn" id="downloadBtn">Download</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modalOverlay = document.getElementById('modal-overlay');
+            const menuBtn = document.getElementById('menuBtn');
+            const modalClose = document.getElementById('modalClose');
+            const urlInput = document.getElementById('urlInput');
+            const fetchBtn = document.getElementById('fetchBtn');
+            const loaderContainer = document.getElementById('loaderContainer');
+            const errorBox = document.getElementById('errorBox');
+            const previewArea = document.getElementById('previewArea');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            let currentMediaUrl = null;
+            let currentFileExt = '.mp4';
+            let currentThumb = null;
+
+            // === Modal Logic ===
+            function openModal() {
+                modalOverlay.classList.add('active');
+            }
+            function closeModal() {
+                modalOverlay.classList.remove('active');
+            }
+            menuBtn.addEventListener('click', openModal);
+            modalClose.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) closeModal();
+            });
+
+            // === Intersection Observer for entrance ===
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+            // === API & Preview Logic ===
+            function showError(msg) {
+                errorBox.textContent = msg;
+                errorBox.classList.add('active');
+                previewArea.classList.remove('active');
+                previewArea.innerHTML = '';
+            }
+
+            function hideError() {
+                errorBox.classList.remove('active');
+            }
+
+            function showLoader() {
+                hideError();
+                previewArea.classList.remove('active');
+                previewArea.innerHTML = '';
+                loaderContainer.classList.add('active');
+            }
+
+            function hideLoader() {
+                loaderContainer.classList.remove('active');
+            }
+
+            function parseApiResponse(data) {
+                let targetUrl = null;
+                let thumb = null;
+                let type = 'image';
+
+                // Flatten possible structures
+                if (data.data && Array.isArray(data.data) && data.data.length > 0) {
+                    const d = data.data[0];
+                    targetUrl = d.url || d.video_url || d.media;
+                    thumb = d.thumbnail || null;
+                } else if (data.urls && Array.isArray(data.urls) && data.urls.length > 0) {
+                    targetUrl = data.urls[0];
+                } else {
+                    targetUrl = data.url || data.video_url || data.media;
+                    thumb = data.thumbnail || null;
+                }
+
+                if (!targetUrl) {
+                    throw new Error('No media found. Please check the link.');
+                }
+
+                // Detect type
+                const lowerUrl = targetUrl.toLowerCase();
+                if (lowerUrl.endsWith('.mp4') || lowerUrl.endsWith('.mov') || lowerUrl.endsWith('.webm') || lowerUrl.includes('/video/')) {
+                    type = 'video';
+                } else if (data.type && data.type.toLowerCase().includes('video')) {
+                    type = 'video';
+                } else {
+                    type = 'image';
+                }
+
+                return { url: targetUrl, thumbnail: thumb, type: type };
+            }
+
+            function renderPreview(mediaData) {
+                previewArea.innerHTML = '';
+                currentMediaUrl = mediaData.url;
+                currentThumb = mediaData.thumbnail;
+
+                let el;
+                if (mediaData.type === 'video') {
+                    el = document.createElement('video');
+                    el.controls = true;
+                    el.src = mediaData.url;
+                    if (mediaData.thumbnail) {
+                        el.poster = mediaData.thumbnail;
+                    }
+                    currentFileExt = '.mp4';
+                } else {
+                    el = document.createElement('img');
+                    el.src = mediaData.url;
+                    currentFileExt = '.jpg';
+                }
+                previewArea.appendChild(el);
+                previewArea.appendChild(downloadBtn);
+                previewArea.classList.add('active');
+                downloadBtn.style.display = 'block';
+            }
+
+            async function handleFetch() {
+                const rawUrl = urlInput.value.trim();
+                hideError();
+                if (!rawUrl) {
+                    showError('Please enter a valid Instagram URL.');
+                    return;
+                }
+
+                showLoader();
+
+                try {
+                    const apiUrl = 'https://mixy-ox-enjoy.vercel.app/?url=' + encodeURIComponent(rawUrl);
+                    const response = await fetch(apiUrl);
+                    if (!response.ok) {
+                        throw new Error(`API Error: ${response.status}`);
+                    }
+                    const data = await response.json();
+
+                    const mediaInfo = parseApiResponse(data);
+                    hideLoader();
+                    renderPreview(mediaInfo);
+
+                } catch (err) {
+                    hideLoader();
+                    showError(err.message || 'Something went wrong. Please try again.');
+                }
+            }
+
+            fetchBtn.addEventListener('click', handleFetch);
+            urlInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleFetch();
+            });
+
+            // === Download Logic ===
+            downloadBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (!currentMediaUrl) return;
+
+                const timestamp = Date.now();
+                const fileName = `IGD_OX_${timestamp}${currentFileExt}`;
+
+                try {
+                    const resp = await fetch(currentMediaUrl);
+                    const blob = await resp.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                } catch (err) {
+                    // Fallback: open directly
+                    window.open(currentMediaUrl, '_self');
+                }
+            });
+
+            // Reset error on new search
+            urlInput.addEventListener('input', hideError);
+        });
+    </script>
+</body>
+</html>
